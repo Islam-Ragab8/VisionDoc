@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisionDoc — System Architecture</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: linear-gradient(160deg, #f8f6ff 0%, #f0f4ff 40%, #f0faf5 100%);
+            min-height: 100vh;
+            padding: 2.5rem;
+            color: #334155;
+        }
+
+        /* ── Title ──────────────────────────── */
+        .main-title {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+        .main-title h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, #7c3aed, #2563eb, #0d9488);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.4rem;
+        }
+        .main-title p {
+            color: #94a3b8;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        /* ── Pipeline Container ─────────────── */
+        .pipeline {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 2rem 2.5rem;
+            margin-bottom: 1.8rem;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.04);
+            border: 1px solid rgba(0,0,0,0.04);
+            position: relative;
+            overflow: hidden;
+        }
+        .pipeline::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 4px;
+            border-radius: 20px 20px 0 0;
+        }
+        .pipeline-ingestion::before { background: linear-gradient(90deg, #a78bfa, #818cf8); }
+        .pipeline-crag::before { background: linear-gradient(90deg, #34d399, #2dd4bf); }
+        .pipeline-analyze::before { background: linear-gradient(90deg, #fbbf24, #f59e0b); }
+
+        .pipeline-header {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            margin-bottom: 1.5rem;
+        }
+        .pipeline-header .icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+        }
+        .pipeline-header h2 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #1e293b;
+        }
+        .pipeline-header span {
+            font-size: 0.85rem;
+            color: #94a3b8;
+            font-weight: 500;
+        }
+
+        /* ── Flow ───────────────────────────── */
+        .flow {
+            display: flex;
+            align-items: center;
+            gap: 0;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        /* ── Node ───────────────────────────── */
+        .node {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 1rem 1.4rem;
+            border-radius: 14px;
+            border: 2px solid transparent;
+            min-width: 130px;
+            text-align: center;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        .node:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+        }
+        .node .node-icon {
+            font-size: 1.5rem;
+            margin-bottom: 0.15rem;
+        }
+        .node .node-title {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1.2;
+        }
+        .node .node-sub {
+            font-size: 0.7rem;
+            font-weight: 500;
+            opacity: 0.7;
+            line-height: 1.2;
+        }
+
+        /* Node Colors */
+        .node-purple { background: #f5f3ff; border-color: #ddd6fe; }
+        .node-purple .node-sub { color: #7c3aed; }
+
+        .node-blue { background: #eff6ff; border-color: #bfdbfe; }
+        .node-blue .node-sub { color: #2563eb; }
+
+        .node-green { background: #f0fdf4; border-color: #bbf7d0; }
+        .node-green .node-sub { color: #16a34a; }
+
+        .node-teal { background: #f0fdfa; border-color: #99f6e4; }
+        .node-teal .node-sub { color: #0d9488; }
+
+        .node-orange { background: #fff7ed; border-color: #fed7aa; }
+        .node-orange .node-sub { color: #ea580c; }
+
+        .node-pink { background: #fdf2f8; border-color: #fbcfe8; }
+        .node-pink .node-sub { color: #db2777; }
+
+        .node-yellow { background: #fefce8; border-color: #fde68a; }
+        .node-yellow .node-sub { color: #ca8a04; }
+
+        .node-emerald { background: #ecfdf5; border-color: #a7f3d0; }
+        .node-emerald .node-sub { color: #059669; }
+
+        .node-slate { background: #f8fafc; border-color: #e2e8f0; }
+        .node-slate .node-sub { color: #64748b; }
+
+        /* ── Arrow ──────────────────────────── */
+        .arrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 0.3rem;
+            color: #cbd5e1;
+            font-size: 1.3rem;
+            flex-shrink: 0;
+        }
+        .arrow svg {
+            width: 36px;
+            height: 36px;
+        }
+
+        /* ── CRAG Section ───────────────────── */
+        .crag-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.2rem;
+        }
+        .crag-main-flow {
+            display: flex;
+            align-items: center;
+            gap: 0;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .crag-branch {
+            display: flex;
+            gap: 3rem;
+            justify-content: center;
+            position: relative;
+            margin-top: 0.5rem;
+        }
+        .crag-branch-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .branch-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.25rem 0.8rem;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+        .branch-yes {
+            background: #dcfce7;
+            color: #16a34a;
+        }
+        .branch-no {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+        .branch-connector {
+            width: 2px;
+            height: 20px;
+            background: #e2e8f0;
+        }
+        .branch-arrow-down {
+            color: #cbd5e1;
+            font-size: 0.8rem;
+        }
+
+        /* ── Rewrite Loop ───────────────────── */
+        .rewrite-section {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-top: 0.5rem;
+        }
+        .loop-badge {
+            font-size: 0.65rem;
+            font-weight: 600;
+            color: #94a3b8;
+            background: #f1f5f9;
+            padding: 0.2rem 0.6rem;
+            border-radius: 10px;
+            border: 1px dashed #cbd5e1;
+        }
+        .loop-arrow {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            color: #f472b6;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .loop-arrow svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* ── Pipeline Note ──────────────────── */
+        .pipeline-note {
+            margin-top: 1.2rem;
+            padding: 0.7rem 1rem;
+            background: #f8fafc;
+            border-radius: 10px;
+            border-left: 3px solid #a78bfa;
+            font-size: 0.78rem;
+            color: #64748b;
+            line-height: 1.5;
+        }
+        .pipeline-note.green-note { border-left-color: #34d399; }
+        .pipeline-note.yellow-note { border-left-color: #fbbf24; }
+
+        /* ── Tech Stack ─────────────────────── */
+        .tech-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 1rem;
+            margin-top: 0.5rem;
+        }
+        .tech-item {
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            padding: 0.8rem 1rem;
+            border-radius: 12px;
+            background: #f8fafc;
+            border: 1px solid #f1f5f9;
+            transition: all 0.2s ease;
+        }
+        .tech-item:hover {
+            background: #ffffff;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+            transform: translateY(-2px);
+        }
+        .tech-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+        .tech-info .tech-name {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #1e293b;
+        }
+        .tech-info .tech-role {
+            font-size: 0.68rem;
+            color: #94a3b8;
+            font-weight: 500;
+        }
+
+        /* ── Analyze Modes ──────────────────── */
+        .modes-grid {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 0.5rem;
+        }
+        .mode-card {
+            padding: 0.8rem 1.2rem;
+            border-radius: 12px;
+            text-align: center;
+            min-width: 140px;
+            transition: all 0.2s ease;
+        }
+        .mode-card:hover { transform: translateY(-2px); }
+        .mode-card .mode-icon { font-size: 1.3rem; margin-bottom: 0.3rem; }
+        .mode-card .mode-name { font-size: 0.8rem; font-weight: 700; color: #1e293b; }
+        .mode-card .mode-desc { font-size: 0.68rem; color: #94a3b8; }
+
+        /* ── Footer ─────────────────────────── */
+        .footer {
+            text-align: center;
+            margin-top: 1.5rem;
+            color: #94a3b8;
+            font-size: 0.75rem;
+        }
+
+        /* ── Responsive ─────────────────────── */
+        @media (max-width: 768px) {
+            body { padding: 1rem; }
+            .flow, .crag-main-flow { flex-direction: column; gap: 0.3rem; }
+            .arrow svg { transform: rotate(90deg); }
+            .crag-branch { flex-direction: column; gap: 1.5rem; }
+            .tech-grid { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <!-- TITLE                                                     -->
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <div class="main-title">
+        <h1>📄 VISIONDOC — SYSTEM PIPELINE</h1>
+        <p>Multimodal Document Retrieval & Analysis • CRAG Architecture • Arabic + English</p>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <!-- PIPELINE 1: INDEXING                                      -->
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <div class="pipeline pipeline-ingestion">
+        <div class="pipeline-header">
+            <div class="icon" style="background: #ede9fe; color: #7c3aed;">🌐</div>
+            <div>
+                <h2>Indexing Pipeline</h2>
+                <span>— Document Ingestion</span>
+            </div>
+        </div>
+
+        <div class="flow">
+            <div class="node node-purple">
+                <div class="node-icon">📄</div>
+                <div class="node-title">Upload File</div>
+                <div class="node-sub">PDF / Image</div>
+            </div>
+            <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+
+            <div class="node node-blue">
+                <div class="node-icon">✂️</div>
+                <div class="node-title">PyMuPDF</div>
+                <div class="node-sub">PDF → Images</div>
+            </div>
+            <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+
+            <div class="node node-purple">
+                <div class="node-icon">🧠</div>
+                <div class="node-title">Gemini Embedding 2</div>
+                <div class="node-sub">Multimodal Vectors</div>
+            </div>
+            <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+
+            <div class="node node-green">
+                <div class="node-icon">🗃️</div>
+                <div class="node-title">Qdrant</div>
+                <div class="node-sub">Store Vectors</div>
+            </div>
+            <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+
+            <div class="node node-emerald">
+                <div class="node-icon">✅</div>
+                <div class="node-title">Indexed!</div>
+                <div class="node-sub">Ready to search</div>
+            </div>
+        </div>
+
+        <div class="pipeline-note">
+            ✦ No OCR needed — each page embedded directly as image (text, tables, stamps, logos all captured)
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <!-- PIPELINE 2: CRAG SEARCH                                   -->
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <div class="pipeline pipeline-crag">
+        <div class="pipeline-header">
+            <div class="icon" style="background: #d1fae5; color: #059669;">🔍</div>
+            <div>
+                <h2>CRAG Search Pipeline</h2>
+                <span>— Corrective Retrieval-Augmented Generation</span>
+            </div>
+        </div>
+
+        <div class="crag-container">
+            <!-- Main Flow: Question → Embed → Search → Grade -->
+            <div class="crag-main-flow">
+                <div class="node node-yellow">
+                    <div class="node-icon">❓</div>
+                    <div class="node-title">User Question</div>
+                    <div class="node-sub">Arabic / English</div>
+                </div>
+                <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+
+                <div class="node node-purple">
+                    <div class="node-icon">🧠</div>
+                    <div class="node-title">Query Embedding</div>
+                    <div class="node-sub">Gemini Embed 2</div>
+                </div>
+                <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+
+                <div class="node node-green">
+                    <div class="node-icon">🔎</div>
+                    <div class="node-title">Qdrant Search</div>
+                    <div class="node-sub">Top-K Cosine</div>
+                </div>
+                <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+
+                <div class="node node-orange">
+                    <div class="node-icon">📋</div>
+                    <div class="node-title">Grade Documents</div>
+                    <div class="node-sub">Score + LLM Check</div>
+                </div>
+            </div>
+
+            <!-- Branch: Relevant / Not Relevant -->
+            <div class="crag-branch">
+                <!-- YES Branch -->
+                <div class="crag-branch-item">
+                    <div class="branch-label branch-yes">✅ Relevant</div>
+                    <div class="branch-connector"></div>
+                    <div class="branch-arrow-down">▼</div>
+                    <div class="node node-teal">
+                        <div class="node-icon">✨</div>
+                        <div class="node-title">Generate Answer</div>
+                        <div class="node-sub">Gemini Flash VLM</div>
+                    </div>
+                    <div class="branch-connector"></div>
+                    <div class="branch-arrow-down">▼</div>
+                    <div class="node node-emerald">
+                        <div class="node-icon">💡</div>
+                        <div class="node-title">Final Answer</div>
+                        <div class="node-sub">With Sources</div>
+                    </div>
+                </div>
+
+                <!-- NO Branch -->
+                <div class="crag-branch-item">
+                    <div class="branch-label branch-no">❌ Not Relevant</div>
+                    <div class="branch-connector"></div>
+                    <div class="branch-arrow-down">▼</div>
+                    <div class="node node-pink">
+                        <div class="node-icon">✏️</div>
+                        <div class="node-title">Rewrite Query</div>
+                        <div class="node-sub">LLM Reformulation</div>
+                    </div>
+                    <div style="display: flex; flex-direction: column; align-items: center; gap: 0.4rem; margin-top: 0.5rem;">
+                        <div class="loop-arrow">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 005.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 013.51 15"/></svg>
+                            Retry Search
+                        </div>
+                        <div class="loop-badge">max 1 retry → then give up & generate</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="pipeline-note green-note">
+            ✦ Two-tier grading: Score ≥ 0.60 → auto-pass (free) · Score &lt; 0.40 → auto-reject (free) · Gray zone → LLM decides (1 API call)
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <!-- PIPELINE 3: DIRECT ANALYSIS                               -->
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <div class="pipeline pipeline-analyze">
+        <div class="pipeline-header">
+            <div class="icon" style="background: #fef3c7; color: #d97706;">🖼️</div>
+            <div>
+                <h2>Direct Analysis Pipeline</h2>
+                <span>— Upload & Interact</span>
+            </div>
+        </div>
+
+        <div class="flow">
+            <div class="node node-yellow">
+                <div class="node-icon">📤</div>
+                <div class="node-title">Upload Doc</div>
+                <div class="node-sub">Image / PDF</div>
+            </div>
+            <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+
+            <div class="node node-purple">
+                <div class="node-icon">✨</div>
+                <div class="node-title">Gemini Flash VLM</div>
+                <div class="node-sub">Vision Analysis</div>
+            </div>
+            <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+
+            <div style="display: flex; gap: 0.8rem; flex-wrap: wrap; justify-content: center;">
+                <div class="mode-card node-blue">
+                    <div class="mode-icon">💬</div>
+                    <div class="mode-name">Ask</div>
+                    <div class="mode-desc">Question → Answer</div>
+                </div>
+                <div class="mode-card node-green">
+                    <div class="mode-icon">📝</div>
+                    <div class="mode-name">Summarize</div>
+                    <div class="mode-desc">Full Summary</div>
+                </div>
+                <div class="mode-card node-teal">
+                    <div class="mode-icon">🗨️</div>
+                    <div class="mode-name">Chat</div>
+                    <div class="mode-desc">Multi-turn</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="pipeline-note yellow-note">
+            ✦ Supports multi-page PDFs · Bilingual (Arabic + English) · Auto-indexes uploaded documents
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <!-- TECHNOLOGY STACK                                           -->
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <div class="pipeline" style="border-top: none;">
+        <div class="pipeline-header">
+            <div class="icon" style="background: #f1f5f9; color: #64748b;">⚙️</div>
+            <div>
+                <h2>Technology Stack</h2>
+                <span>— 100% Cloud-Based · Zero Local GPU</span>
+            </div>
+        </div>
+
+        <div class="tech-grid">
+            <div class="tech-item">
+                <div class="tech-icon" style="background: #ede9fe; color: #7c3aed;">🧠</div>
+                <div class="tech-info">
+                    <div class="tech-name">Gemini Embedding 2</div>
+                    <div class="tech-role">Multimodal Embeddings</div>
+                </div>
+            </div>
+            <div class="tech-item">
+                <div class="tech-icon" style="background: #f0fdfa; color: #0d9488;">✨</div>
+                <div class="tech-info">
+                    <div class="tech-name">Gemini Flash</div>
+                    <div class="tech-role">Vision-Language Model</div>
+                </div>
+            </div>
+            <div class="tech-item">
+                <div class="tech-icon" style="background: #dcfce7; color: #16a34a;">🗃️</div>
+                <div class="tech-info">
+                    <div class="tech-name">Qdrant</div>
+                    <div class="tech-role">Vector Database</div>
+                </div>
+            </div>
+            <div class="tech-item">
+                <div class="tech-icon" style="background: #fff7ed; color: #ea580c;">🔗</div>
+                <div class="tech-info">
+                    <div class="tech-name">LangGraph</div>
+                    <div class="tech-role">CRAG Agent Orchestration</div>
+                </div>
+            </div>
+            <div class="tech-item">
+                <div class="tech-icon" style="background: #eff6ff; color: #2563eb;">⚡</div>
+                <div class="tech-info">
+                    <div class="tech-name">FastAPI</div>
+                    <div class="tech-role">Async REST + SSE</div>
+                </div>
+            </div>
+            <div class="tech-item">
+                <div class="tech-icon" style="background: #fdf2f8; color: #db2777;">🎨</div>
+                <div class="tech-info">
+                    <div class="tech-name">Streamlit</div>
+                    <div class="tech-role">Web UI Dashboard</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        Built with ❤️ — VisionDoc v1.0 · Corrective RAG Architecture
+    </div>
+
+</body>
+</html>

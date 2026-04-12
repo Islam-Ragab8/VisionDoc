@@ -159,9 +159,9 @@ class VectorStoreService:
         # Text query embedding via Gemini (same semantic space as images)
         query_embedding = self.embedding_service.embed_query(query)
 
-        results = self.client.search(
+        results = self.client.query_points(
             collection_name=self.collection_name,
-            query_vector=query_embedding,
+            query=query_embedding,
             limit=limit,
         )
 
@@ -171,5 +171,5 @@ class VectorStoreService:
                 "filepath": r.payload["filepath"],
                 "score": r.score,
             }
-            for r in results
+            for r in results.points
         ]

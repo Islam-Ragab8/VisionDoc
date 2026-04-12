@@ -104,6 +104,13 @@ class VLMService:
             f"All Gemini models failed after retries. Last error: {last_error}"
         )
 
+    # ── Text-Only Generation ─────────────────────────────────────────────
+
+    async def generate_text(self, prompt: str) -> str:
+        """Text-only generation (no image). Used by CRAG nodes for query rewriting, grading, etc."""
+        response = await self._call_with_retry([prompt])
+        return response.text or ""
+
     # ── Single Question ──────────────────────────────────────────────────
 
     async def generate(self, question: str, image: Image.Image) -> str:

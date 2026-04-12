@@ -1,4 +1,4 @@
-# 🔮 VisionDoc — Multi-Rag
+# VisionDoc
 
 **Multimodal Document Retrieval & Analysis System**
 
@@ -10,24 +10,34 @@ Upload invoices, contracts, receipts, or any document (images & PDFs), then sear
 
 ## Architecture
 
+![VisionDoc Architecture](docs/architecture.png)
+
+<details>
+<summary>Text version</summary>
+
 ```
 Document (Image/PDF)
       │
       ▼
-┌─────────────────┐     ┌──────────────┐     ┌──────────────┐
-│ Gemini Embedding │────▶│    Qdrant    │────▶│  Best Match  │
-│   2 (Embed)      │     │  (Cosine)    │     │   Image(s)   │
-└─────────────────┘     └──────────────┘     └──────┬───────┘
-                                                    │
-                                                    ▼
-                                            ┌──────────────┐
-                                            │ Gemini Flash  │
-                                            │  (Analyze)    │
-                                            └──────┬───────┘
-                                                   │
-                                                   ▼
-                                                 Answer
+┌─────────────────┐       ┌──────────────┐       ┌──────────────┐
+│ Gemini Embedding │────▶│    Qdrant    │────▶  │  Grade Docs  │
+│   2 (Embed)      │      │  (Cosine)    │       │   (CRAG)     │
+└─────────────────┘       └──────────────┘       └──────┬───────┘
+                                                        │
+                                              ┌─────────┴─────────┐
+                                              │                   │
+                                         ✅ Relevant        ❌ Not Relevant
+                                              │                   │
+                                              ▼                   ▼
+                                  ┌──────────────┐         ┌──────────────┐
+                                  │ Gemini Flash  │        │ Rewrite Query│
+                                  │  (Generate)   │        │  + Retry     │
+                                  └──────┬───────┘         └──────────────┘
+                                         │
+                                         ▼
+                                       Answer
 ```
+</details>
 
 ### Technology Stack
 
@@ -36,7 +46,7 @@ Document (Image/PDF)
 | **Gemini Embedding 2** | Multimodal vector embeddings (image + text in shared space) |
 | **Gemini Flash** | Vision-Language Model for document analysis & generation |
 | **Qdrant** | Vector database with cosine similarity search (in-memory) |
-| **LangGraph** | Agent workflow orchestration: Retrieve → Generate |
+| **LangGraph** | CRAG agent: Retrieve → Grade → Rewrite → Generate |
 | **FastAPI** | Async REST API with SSE streaming |
 | **Streamlit** | Modern web UI with 3 workspace tabs |
 | **PyMuPDF** | PDF to image conversion |
@@ -131,23 +141,25 @@ flowchart LR
 
 ---
 
-### 🔍 Tab 2 — Search (RAG Query)
+### 🔍 Tab 2 — Search (CRAG)
 
-Ask a question across your entire indexed document library. The RAG pipeline retrieves the most relevant documents and generates an answer.
+Ask a question across your entire indexed document library. The **CRAG** (Corrective RAG) pipeline retrieves documents, validates their relevance, and corrects retrieval before generating an answer.
 
-**Pipeline (LangGraph Agent):**
-1. User enters a search query
-2. **Retrieve Node:** Query is embedded with Gemini Embedding 2, then cosine similarity search finds top-K matching documents in Qdrant
-3. **Generate Node:** Retrieved document images + query are sent to **Gemini Flash VLM** for analysis
-4. Answer is returned with source document info
+**Pipeline (LangGraph Agent — 4 Nodes):**
+1. **Retrieve:** Query is embedded with Gemini Embedding 2, cosine search finds top-K in Qdrant
+2. **Grade Documents:** Two-tier relevance check — score-based (fast/free) + LLM-based (gray zone only)
+3. **Rewrite Query:** If documents are not relevant, the query is rewritten and retrieval is retried (max 1 retry)
+4. **Generate:** Retrieved document images + query are sent to Gemini Flash VLM
 
 ```mermaid
-flowchart LR
-    A["❓ Question"] --> B["🧠 Query Embedding"]
-    B --> C["🗃️ Qdrant Search"]
-    C --> D["🔗 LangGraph Agent"]
-    D --> E["✨ Gemini Flash VLM"]
-    E --> F["💡 Answer"]
+flowchart TD
+    A["❓ Question"] --> B["🔍 Retrieve"]
+    B --> C{"📋 Grade Docs"}
+    C -->|"✅ Relevant"| D["✨ Generate"]
+    C -->|"❌ Not Relevant"| E["✏️ Rewrite Query"]
+    E -->|"🔄 Retry"| B
+    E -->|"🛑 Give Up"| D
+    D --> F["💡 Answer"]
 ```
 
 ---
@@ -182,8 +194,14 @@ flowchart LR
 
 ## Resilience & Error Handling
 
-The VLM service includes built-in resilience for production use:
+The system includes multiple layers of resilience:
 
+### CRAG Pipeline
+- **Document Grading:** Two-tier relevance scoring (cosine threshold + LLM verification) filters out bad retrieval
+- **Query Rewriting:** Auto-rewrites failed queries and retries retrieval (max 1 retry)
+- **Safe Defaults:** All CRAG nodes default to safe behavior on failure (e.g., grading defaults to "relevant")
+
+### VLM Service
 - **Retry Logic:** Up to 4 retries with exponential backoff (2s → 4s → 8s → 16s) on quota/rate-limit errors
 - **Model Fallback Chain:** If the primary model fails, automatically falls back through:
   ```

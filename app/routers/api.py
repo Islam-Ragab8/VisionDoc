@@ -285,8 +285,11 @@ async def query_documents(request: QueryRequest):
     from app.main import agent_graph
     result = await agent_graph.ainvoke({
         "question": request.question,
+        "rewritten_question": "",
         "retrieved_docs": [], "retrieved_images": [],
+        "docs_relevant": True,
         "answer": "", "source_document": "",
+        "retry_count": 0,
     })
     return QueryResponse(
         answer=result["answer"],
