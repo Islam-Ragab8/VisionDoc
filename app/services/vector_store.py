@@ -156,7 +156,7 @@ class VectorStoreService:
         if not self.client.collection_exists(self.collection_name):
             return []
 
-        # Text query embedding via Gemini (same semantic space as images)
+        #  Text query embedding via Gemini (same semantic space as images)
         query_embedding = self.embedding_service.embed_query(query)
 
         results = self.client.query_points(

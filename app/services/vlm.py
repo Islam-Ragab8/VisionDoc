@@ -49,7 +49,7 @@ class VLMService:
         print(f"[VLMService] Primary model: '{self.model}'")
         print(f"[VLMService] Fallback chain: {self.fallback_models}")
 
-    # ── Internal: call with retry + model fallback ───────────────────────
+    # ── Internal: call with retry + model fallback ──────────────────────
 
     async def _call_with_retry(self, contents, *, temperature: float = 0.3):
         """

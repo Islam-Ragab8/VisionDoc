@@ -2,7 +2,7 @@
 Pydantic models for API request/response schemas.
 """
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel , Field
 
 
 class QueryRequest(BaseModel):

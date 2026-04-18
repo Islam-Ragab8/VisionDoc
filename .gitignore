@@ -1,77 +1,93 @@
-
-### Python ###
-# Byte-compiled / optimized / compressed files and directories
+######################################
+# 🐍 Python
+######################################
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+
+*.so
 *.pyd
-*.pyo
+
+######################################
+# 📦 Packaging / build
+######################################
+build/
+dist/
 *.egg-info/
 .eggs/
 
-# Distribution / packaging
-.dist/
-build/
-dist/
-
-# Test and coverage
+######################################
+# 🧪 Testing / coverage
+######################################
 .coverage
-.tox/
-
-# Virtual environment
-# venv/ is a common name for a virtual environment
-venv/ 
-# .venv/ is another common name, often used by tools like pipenv and poetry
-.venv/ 
-# other common names
-env/
-.env/
-# poetry stored virtual envs in a cache directory
-.cache/pypoetry/
-
-# Installer logs
-pip-log.txt
-pip-delete-this-line.txt
-
-# Unit test coverage reports (e.g. from pytest-cov)
 .coverage.*
 .pytest_cache/
+.tox/
 
-# Sphinx documentation
-docs/_build/
-
-# PyInstaller
-#  Usually created by running "pyinstaller myscript.py"
-#  Remove this file if you need to commit changes to the spec file
-*.spec
-#  The following are created by PyInstaller
-buildinstaller/
-distinstaller/
-
-# Jupyter Notebook
-# You may want to ignore these if you don't use them, but they are useful for reproducibility
+######################################
+# 📓 Jupyter
+######################################
 .ipynb_checkpoints
 
-# Environments
-.env
-.flaskenv
-
-# IDEs and editors
-# Pycharm
-.idea/ 
-# VS Code
-.vscode/ 
-
-# Sensitive files
-secrets.ini
-
-# Celery stuff
-celerybeat.pid
-
-# Django stuff
-*.log
-local_settings.py
-db.sqlite3
-db.sqlite3-journal
-
-# End of https://www.toptal.com
+######################################
+# 🌍 Virtual Environments (IMPORTANT)
+######################################
+venv/
+env/
+.venv/
+ENV/
 multi-rag/
+
+######################################
+# 🧠 ML / AI (IMPORTANT)
+######################################
+# Models
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.h5
+
+# Large binaries
+*.dll
+*.bin
+
+######################################
+# 📊 Data (لو عندك داتا تقيلة)
+######################################
+data/
+datasets/
+*.csv
+*.tsv
+
+# لو عايز تسيب data فاضية بس:
+# !data/.gitkeep
+
+######################################
+# 🔐 Environment variables
+######################################
+.env
+.env.*
+
+######################################
+# 🧰 IDEs / Editors
+######################################
+.vscode/
+.idea/
+
+######################################
+# 🖥️ OS files
+######################################
+.DS_Store
+Thumbs.db
+
+######################################
+# 📄 Logs
+######################################
+*.log
+
+######################################
+# 🚀 Misc
+######################################
+*.tmp
+*.swp

@@ -185,7 +185,7 @@ def make_rewrite_node(vlm_service: VLMService):
     return rewrite_query
 
 
-# ─── Node: Generate ─────────────────────────────────────────────────────────
+# ─── Node: Generate ────────────────────────────────────────────────────────
 
 def make_generate_node(vlm_service: VLMService):
     """Create the generation node. Uses rewritten question if available."""

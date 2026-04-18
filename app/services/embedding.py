@@ -27,7 +27,7 @@ class GeminiEmbeddingService:
             f"(model={self.model}, dim={self.vector_size})"
         )
 
-    # ── Image Embedding ──────────────────────────────────────────────────
+    # ── Image Embedding ─────────────────────────────────────────────────
 
     def embed_image(self, image: Image.Image) -> list[float]:
         """

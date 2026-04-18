@@ -278,7 +278,7 @@ async def summarize_document(file: UploadFile = File(...)):
     }
 
 
-# ─── Query (search indexed) ─────────────────────────────────────────────────
+# ─── Query (search indexed) ────────────────────────────────────────────────
 
 @router.post("/query", response_model=QueryResponse)
 async def query_documents(request: QueryRequest):
